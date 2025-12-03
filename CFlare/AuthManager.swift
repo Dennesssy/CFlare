@@ -7,6 +7,8 @@
 
 import Foundation
 import Combine
+import SwiftUI
+// UIKit is *not* needed – we’ll use SwiftUI’s openURL instead.
 
 class AuthManager: ObservableObject {
     @Published var isAuthenticated = false
@@ -33,18 +35,15 @@ class AuthManager: ObservableObject {
         let testClient = GristAPIClient(apiKey: apiKey, docId: docId)
         
         // Test authentication by fetching zones
-        var loginSuccess = false
-        
         testClient.fetchZones()
             .sink(
                 receiveCompletion: { completion in
                     switch completion {
                     case .failure(_):
                         print("Authentication failed - invalid Grist credentials")
-                        loginSuccess = false
+                        // No need to set a separate flag; isAuthenticated stays false
                     case .finished:
                         print("Authentication successful")
-                        loginSuccess = true
                         
                         // Store credentials
                         DispatchQueue.main.async {
@@ -107,6 +106,10 @@ class AuthManager: ObservableObject {
 
 struct LoginView: View {
     @EnvironmentObject var authManager: AuthManager
+    
+    // New environment value for opening URLs on any platform
+    @Environment(\.openURL) private var openURL
+    
     @State private var apiKey = ""
     @State private var docId = ""
     @State private var isLoading = false
@@ -148,7 +151,7 @@ struct LoginView: View {
                             
                             Button("Get API Key") {
                                 if let url = URL(string: "https://docs.getgrist.com/api") {
-                                    UIApplication.shared.open(url)
+                                    openURL(url)
                                 }
                             }
                             .font(.caption)
@@ -170,7 +173,7 @@ struct LoginView: View {
                             
                             Button("Find Doc ID") {
                                 if let url = URL(string: "https://docs.getgrist.com") {
-                                    UIApplication.shared.open(url)
+                                    openURL(url)
                                 }
                             }
                             .font(.caption)
