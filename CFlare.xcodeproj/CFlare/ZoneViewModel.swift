@@ -20,6 +20,15 @@ class ZoneViewModel: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
     private var swiftDataManager: SwiftDataManager?
     
+    private var storedApiKey: String {
+        get { UserDefaults.standard.string(forKey: "gristApiKey") ?? "" }
+        set { UserDefaults.standard.set(newValue, forKey: "gristApiKey") }
+    }
+    private var storedDocId: String {
+        get { UserDefaults.standard.string(forKey: "gristDocId") ?? "" }
+        set { UserDefaults.standard.set(newValue, forKey: "gristDocId") }
+    }
+    
     init() {
         configureFromSwiftData()
     }

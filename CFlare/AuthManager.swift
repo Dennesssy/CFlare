@@ -215,7 +215,10 @@ struct LoginView: View {
                 .disabled(apiKey.isEmpty || docId.isEmpty || isLoading)
             }
             .padding()
+            // Hide the navigation bar only on platforms that support it (iOS, iPadOS, etc.)
+            #if os(iOS) || os(tvOS) || os(watchOS)
             .navigationBarHidden(true)
+            #endif
             .onSubmit {
                 if focusField == .apiKey {
                     focusField = .docId

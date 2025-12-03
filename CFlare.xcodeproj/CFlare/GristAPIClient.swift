@@ -24,10 +24,10 @@ struct GristZone: Codable, Identifiable {
     let meta: ZoneMeta
     
     enum CodingKeys: String, CodingKey {
-        case id = "zone_id"
+        case id
         case gristId = "grist_id"
         case zoneName = "zone_name"
-        case zoneId = "zone_id"
+        case zoneId
         case status
         case plan
         case nameServers = "name_servers"
@@ -344,9 +344,18 @@ class AuthManager: ObservableObject {
     @Published var showSettings = false
     @Published var showSignIn = false
     
-    @AppStorage("gristApiKey") private var storedApiKey: String = ""
-    @AppStorage("gristDocId") private var storedDocId: String = ""
-    @AppStorage("isAuthenticated") private var authenticatedStorage: Bool = false
+    private var storedApiKey: String {
+        get { UserDefaults.standard.string(forKey: "gristApiKey") ?? "" }
+        set { UserDefaults.standard.set(newValue, forKey: "gristApiKey") }
+    }
+    private var storedDocId: String {
+        get { UserDefaults.standard.string(forKey: "gristDocId") ?? "" }
+        set { UserDefaults.standard.set(newValue, forKey: "gristDocId") }
+    }
+    private var authenticatedStorage: Bool {
+        get { UserDefaults.standard.bool(forKey: "isAuthenticated") }
+        set { UserDefaults.standard.set(newValue, forKey: "isAuthenticated") }
+    }
     
     private var cancellables = Set<AnyCancellable>()
     
