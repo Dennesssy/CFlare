@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import SwiftData
 
 struct MainTabView: View {
     @EnvironmentObject var authManager: AuthManager
@@ -74,3 +75,4 @@ class CachedZone: Identifiable {
         self.updatedOn = zone.updatedOn
     }
 }
+

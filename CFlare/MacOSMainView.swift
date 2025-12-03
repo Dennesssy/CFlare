@@ -41,7 +41,7 @@ struct MacOSMainView: View {
                         WelcomeView()
                             .environmentObject(zoneViewModel)
                     } else {
-                        EmptyStateView()
+                        MacOSEmptyStateView()
                     }
                 }
             }
@@ -301,7 +301,7 @@ struct WelcomeView: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding()
-                    .background(Color(.systemGray6))
+                    .background(Color(NSColor.windowBackgroundColor))
                     .cornerRadius(8)
                     
                     VStack(spacing: 8) {
@@ -316,7 +316,7 @@ struct WelcomeView: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding()
-                    .background(Color(.systemGray6))
+                    .background(Color(NSColor.windowBackgroundColor))
                     .cornerRadius(8)
                 }
             }
@@ -334,7 +334,7 @@ struct WelcomeView: View {
                 .font(.callout)
             }
             .padding()
-            .background(Color(.systemGray6))
+            .background(Color(NSColor.windowBackgroundColor))
             .cornerRadius(12)
         }
         .frame(maxWidth: 500)
@@ -349,7 +349,8 @@ struct WelcomeView: View {
             
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.fontWeight(.semibold))
+                    .font(.body)
+                    .fontWeight(.semibold)
                 
                 Text(description)
                     .foregroundColor(.secondary)
@@ -358,7 +359,7 @@ struct WelcomeView: View {
     }
 }
 
-struct EmptyStateView: View {
+struct MacOSEmptyStateView: View {
     var body: some View {
         VStack(spacing: 20) {
             Image(systemName: "wifi.slash")
@@ -379,3 +380,4 @@ struct EmptyStateView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
+

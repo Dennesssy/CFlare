@@ -12,6 +12,7 @@ class AuthManager: ObservableObject {
     @Published var isAuthenticated = false
     @Published var gristApiKey: String?
     @Published var gristDocId: String?
+    @Published var showSettings: Bool = false
     
     @AppStorage("gristApiKey") private var storedApiKey: String = ""
     @AppStorage("gristDocId") private var storedDocId: String = ""
