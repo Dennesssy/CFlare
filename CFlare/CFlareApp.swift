@@ -2,8 +2,6 @@
 //  CFlareApp.swift
 //  CFlare
 //
-//  Created by Dennis Stewart Jr. on 12/3/25.
-//
 
 import SwiftUI
 
@@ -13,5 +11,7 @@ struct CFlareApp: App {
         WindowGroup {
             ContentView()
         }
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 1400, height: 900)
     }
 }
