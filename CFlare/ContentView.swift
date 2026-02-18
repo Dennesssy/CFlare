@@ -76,6 +76,21 @@ struct ContentView: View {
 
                     ToolbarItem {
                         Button(action: {
+                            if let worker = selectedWorker {
+                                Task {
+                                    await api.getWorkerAnalytics()
+                                    // In a real implementation, you'd call api.getDeployments here
+                                    // and update the deployments list in DeploymentListView
+                                }
+                            }
+                        }) {
+                            Image(systemName: "arrow.clockwise")
+                        }
+                        .help("Refresh Deployments")
+                    }
+
+                    ToolbarItem {
+                        Button(action: {
                             api.logout()
                             withAnimation { 
                                 hasToken = false

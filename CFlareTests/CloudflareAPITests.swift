@@ -2,14 +2,14 @@
 //  CloudflareAPITests.swift
 //  CFlareTests
 //
-//  Created: added tests for CloudflareAPI (mock session + token provider).
+//  Converted from macro-based tests to XCTest
 //
 
-import Testing
 @testable import CFlare
 import Foundation
+import XCTest
 
-struct CloudflareAPITests {
+final class CloudflareAPITests: XCTestCase {
 
     // Mock NetworkSession that returns pre-configured data and response.
     struct MockSession: NetworkSession {
@@ -27,7 +27,7 @@ struct CloudflareAPITests {
         let accountId: String?
     }
 
-    @Test("getWorkers should decode workers successfully") func testGetWorkersSuccess() async throws {
+    func testGetWorkersSuccess() async throws {
         // Prepare a minimal JSON payload matching WorkersListResponse
         let json: [String: Any] = [
             "result": [
@@ -39,32 +39,38 @@ struct CloudflareAPITests {
             ]
         ]
         let data = try JSONSerialization.data(withJSONObject: json, options: [])
-        let response = HTTPURLResponse(url: URL(string: "https://api.cloudflare.com")!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+        let response = HTTPURLResponse(url: URL(string: "https://api.cloudflare.com")!,
+                                       statusCode: 200,
+                                       httpVersion: nil,
+                                       headerFields: nil)!
 
         let session = MockSession(dataToReturn: data, responseToReturn: response)
         let tokenProvider = MockTokenProvider(token: "test-token", accountId: "acct-123")
         let api = CloudflareAPI(session: session, tokenProvider: tokenProvider)
 
-        try await api.getWorkers()
+        await api.getWorkers()
 
-        #expect(api.workers.count == 1, "We should have decoded one worker")
-        #expect(api.workers.first?.name == "my-worker")
+        XCTAssertEqual(api.workers.count, 1, "We should have decoded one worker")
+        XCTAssertEqual(api.workers.first?.name, "my-worker")
     }
 
-    @Test("getWorkers maps 401 to an unauthorized message") func testGetWorkersUnauthorized() async throws {
+    func testGetWorkersUnauthorized() async throws {
         let body = """
         {"success":false,"errors":[{"code":10000,"message":"Authentication error"}]}
         """
         let data = Data(body.utf8)
-        let response = HTTPURLResponse(url: URL(string: "https://api.cloudflare.com")!, statusCode: 401, httpVersion: nil, headerFields: nil)!
+        let response = HTTPURLResponse(url: URL(string: "https://api.cloudflare.com")!,
+                                       statusCode: 401,
+                                       httpVersion: nil,
+                                       headerFields: nil)!
 
         let session = MockSession(dataToReturn: data, responseToReturn: response)
         let tokenProvider = MockTokenProvider(token: "bad-token", accountId: "acct-123")
         let api = CloudflareAPI(session: session, tokenProvider: tokenProvider)
 
-        try await api.getWorkers()
+        await api.getWorkers()
 
-        #expect(api.workersErrorMessage?.contains("Unauthorized") == true)
+        XCTAssertTrue(api.workersErrorMessage?.contains("Unauthorized") ?? false,
+                      "401 responses should map to an Unauthorized message")
     }
-
 }

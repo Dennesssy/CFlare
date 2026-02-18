@@ -2,16 +2,21 @@
 //  CFlareTests.swift
 //  CFlareTests
 //
-//  Created by Dennis Stewart Jr. on 12/3/25.
-//
 
-import Testing
+import XCTest
 @testable import CFlare
 
-struct CFlareTests {
+final class CFlareTests: XCTestCase {
 
-    @Test func example() async throws {
-        // Write your test here and use APIs like `#expect(...)` to check expected conditions.
+    func testExample() async throws {
+        // Basic sanity test — expand with real unit tests as you add testable logic.
+        XCTAssertTrue(true)
     }
 
+    func testLaunchPerformance() throws {
+        measure {
+            // Keep a simple measure block for launch-like performance checks if desired.
+            XCTAssertTrue(true)
+        }
+    }
 }

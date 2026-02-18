@@ -135,6 +135,14 @@ struct Deployment: Codable, Identifiable, Hashable {
     }
 }
 
+struct DeploymentsResponse: Codable {
+    let result: [Deployment]?
+}
+
+struct DeploymentResponse: Codable {
+    let result: Deployment
+}
+
 // Analytics Models
 struct WorkerMetrics: Identifiable, Hashable {
     let id = UUID()
@@ -404,6 +412,88 @@ class CloudflareAPI: ObservableObject {
 
         isLoadingAnalytics = false
         recalcLoading()
+    }
+
+    // MARK: - Deployment Methods
+
+    func getDeployments(for workerName: String) async -> [Deployment]? {
+        guard !isLoadingAnalytics else { return nil }
+
+        isLoadingAnalytics = true
+        recalcLoading()
+        analyticsErrorMessage = nil
+
+        do {
+            guard let accountId = tokenProvider.accountId, !accountId.isEmpty else {
+                throw APIError.missingToken
+            }
+
+            let request = try createRequest(
+                path: "/accounts/\(accountId)/workers/scripts/\(workerName)/deployments"
+            )
+
+            let (data, response) = try await session.data(for: request)
+            try validateHTTPResponse(response, data: data)
+
+            let decoder = makeDecoder()
+            let decoded = try decoder.decode(DeploymentsResponse.self, from: data)
+            return decoded.result ?? []
+        } catch let apiErr as APIError {
+            analyticsErrorMessage = apiErr.errorDescription
+            errorMessage = apiErr.errorDescription
+            return nil
+        } catch let err as DecodingError {
+            let apiError = APIError.decoding(err)
+            analyticsErrorMessage = apiError.errorDescription
+            errorMessage = apiError.errorDescription
+            return nil
+        } catch {
+            let apiErr = APIError.network(error)
+            analyticsErrorMessage = apiErr.errorDescription
+            errorMessage = apiErr.errorDescription
+            return nil
+        }
+    }
+
+    func deployWorker(workerName: String, script: String) async -> Deployment? {
+        guard !isLoadingAnalytics else { return nil }
+
+        isLoadingAnalytics = true
+        recalcLoading()
+        analyticsErrorMessage = nil
+
+        do {
+            guard let accountId = tokenProvider.accountId, !accountId.isEmpty else {
+                throw APIError.missingToken
+            }
+
+            let request = try createRequest(
+                path: "/accounts/\(accountId)/workers/scripts/\(workerName)/deployments"
+            )
+            request.httpMethod = "POST"
+            request.httpBody = try JSONEncoder().encode(["script": script])
+
+            let (data, response) = try await session.data(for: request)
+            try validateHTTPResponse(response, data: data)
+
+            let decoder = makeDecoder()
+            let decoded = try decoder.decode(DeploymentResponse.self, from: data)
+            return decoded.result
+        } catch let apiErr as APIError {
+            analyticsErrorMessage = apiErr.errorDescription
+            errorMessage = apiErr.errorDescription
+            return nil
+        } catch let err as DecodingError {
+            let apiError = APIError.decoding(err)
+            analyticsErrorMessage = apiError.errorDescription
+            errorMessage = apiError.errorDescription
+            return nil
+        } catch {
+            let apiErr = APIError.network(error)
+            analyticsErrorMessage = apiErr.errorDescription
+            errorMessage = apiErr.errorDescription
+            return nil
+        }
     }
 
     // MARK: - Mock analytics generators (kept)

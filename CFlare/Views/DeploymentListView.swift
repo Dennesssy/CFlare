@@ -9,6 +9,44 @@ struct DeploymentListView: View {
     @ObservedObject var api: CloudflareAPI
     var worker: Worker?
     @Binding var selectedDeployment: Deployment?
+    @State private var deployments: [Deployment] = []
+    @State private var isLoadingDeployments: Bool = false
+    @State private var searchText: String = ""
+    @State private var filterState: DeploymentStateFilter = .all
+    
+    enum DeploymentStateFilter: String, CaseIterable {
+        case all = "All"
+        case ready = "Ready"
+        case building = "Building"
+        case error = "Error"
+        case queued = "Queued"
+    }
+
+    var filteredDeployments: [Deployment] {
+        deployments.filter { deployment in
+            // Filter by search text
+            let matchesSearch = searchText.isEmpty || 
+                deployment.name.localizedCaseInsensitiveContains(searchText) ||
+                deployment.meta?.githubCommitMessage?.localizedCaseInsensitiveContains(searchText) ?? false
+            
+            // Filter by state
+            let matchesState: Bool
+            switch filterState {
+            case .all:
+                matchesState = true
+            case .ready:
+                matchesState = deployment.state.uppercased() == "READY"
+            case .building:
+                matchesState = deployment.state.uppercased() == "BUILDING"
+            case .error:
+                matchesState = deployment.state.uppercased() == "ERROR"
+            case .queued:
+                matchesState = deployment.state.uppercased() == "QUEUED"
+            }
+            
+            return matchesSearch && matchesState
+        }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -72,6 +110,9 @@ struct DeploymentListView: View {
                         Button("Retry") {
                             Task {
                                 await api.getWorkerAnalytics()
+                                if let worker = worker {
+                                    await loadDeployments(for: worker)
+                                }
                             }
                         }
                     }
@@ -83,9 +124,29 @@ struct DeploymentListView: View {
                 } else {
                     List {
                         Section("Recent Deployments") {
-                            ForEach(mockDeployments(for: worker), id: \.id) { deployment in
+                            ForEach(filteredDeployments, id: \.id) { deployment in
                                 DeploymentRow(deployment: deployment)
                                     .tag(deployment)
+                                    .onTapGesture {
+                                        selectedDeployment = deployment
+                                    }
+                            }
+                        }
+                    }
+                    .searchable(text: $searchText, placement: .toolbar) {
+                        Text("Search deployments...")
+                    }
+                    .toolbar {
+                        ToolbarItem {
+                            Menu {
+                                Picker("Filter by state", selection: $filterState) {
+                                    ForEach(DeploymentStateFilter.allCases, id: \.rawValue) { filter in
+                                        Text(filter.rawValue).tag(filter)
+                                    }
+                                }
+                                .pickerStyle(.menu)
+                            } label: {
+                                Label("Filter", systemImage: "line.3.horizontal.decrease.circle")
                             }
                         }
                     }
@@ -107,36 +168,23 @@ struct DeploymentListView: View {
             api.webMetrics = []
             api.r2Metrics = []
             api.d1Metrics = []
+            deployments = []
             selectedDeployment = nil
             if let newWorker = worker {
                 Task {
                     await api.getWorkerAnalytics()
+                    await loadDeployments(for: newWorker)
                 }
             }
         }
     }
     
-    private func mockDeployments(for worker: Worker) -> [Deployment] {
-        [
-            Deployment(
-                id: "1",
-                name: "\(worker.name)-deploy-1",
-                url: "\(worker.name).workers.dev",
-                created: Date().timeIntervalSince1970 * 1000 - 300000,
-                state: "READY",
-                creator: Deployment.Creator(username: "denn"),
-                meta: Deployment.Meta(githubCommitAuthorName: "denn", githubCommitRef: "main", githubCommitMessage: "Update worker logic")
-            ),
-            Deployment(
-                id: "2",
-                name: "\(worker.name)-deploy-2",
-                url: "\(worker.name)-staging.workers.dev",
-                created: Date().timeIntervalSince1970 * 1000 - 86400000,
-                state: "BUILDING",
-                creator: Deployment.Creator(username: "denn"),
-                meta: Deployment.Meta(githubCommitAuthorName: "denn", githubCommitRef: "feature-branch", githubCommitMessage: "Add new endpoint")
-            )
-        ]
+    private func loadDeployments(for worker: Worker) async {
+        isLoadingDeployments = true
+        if let fetchedDeployments = await api.getDeployments(for: worker.name) {
+            deployments = fetchedDeployments
+        }
+        isLoadingDeployments = false
     }
 }
 
@@ -146,9 +194,7 @@ struct DeploymentRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 12) {
-                Image(systemName: stateIcon(for: deployment.state))
-                    .foregroundColor(stateColor(for: deployment.state))
-                    .font(.title3)
+                StatusBadge(deployment.state, showText: false)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(deployment.meta?.githubCommitMessage ?? "Manual Deployment")
@@ -192,23 +238,4 @@ struct DeploymentRow: View {
         .padding(.vertical, 6)
     }
 
-    private func stateIcon(for state: String) -> String {
-        switch state.uppercased() {
-        case "READY": return "checkmark.circle.fill"
-        case "BUILDING": return "arrow.triangle.2.circlepath.circle.fill"
-        case "ERROR": return "xmark.circle.fill"
-        case "QUEUED": return "hourglass.circle.fill"
-        default: return "questionmark.circle.fill"
-        }
-    }
-
-    private func stateColor(for state: String) -> Color {
-        switch state.uppercased() {
-        case "READY": return .green
-        case "BUILDING": return .blue
-        case "ERROR": return .red
-        case "QUEUED": return .orange
-        default: return .gray
-        }
-    }
 }
